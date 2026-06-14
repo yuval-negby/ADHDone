@@ -1,5 +1,23 @@
 import { useState } from "react";
 
+function timeToMin(t) {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function minToTime(mins) {
+  const h = Math.floor(mins / 60) % 24;
+  const m = mins % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+function fmtDuration(mins) {
+  if (mins < 60) return `${mins}min`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m ? `${h}h ${m}min` : `${h}h`;
+}
+
 function formatTime(timeStr) {
   if (!timeStr) return "";
   const [h, m] = timeStr.split(":");
@@ -14,6 +32,7 @@ function Schedule({ schedule, onBlocksChange, onAiAdjust, adjusting, planDate })
   const [adjustInstruction, setAdjustInstruction] = useState("");
   const [showAddAt, setShowAddAt] = useState(null); // index to insert after
   const [newBlock, setNewBlock] = useState({ title: "", start_time: "", end_time: "", type: "flexible" });
+  const [deleteDialog, setDeleteDialog] = useState(null); // { index, block, prev, next, prevFlex, nextFlex, gapMins }
 
   const canEdit = !!onBlocksChange;
 
@@ -29,8 +48,64 @@ function Schedule({ schedule, onBlocksChange, onAiAdjust, adjusting, planDate })
   }
 
   // ── Delete block ──
-  function deleteBlock(i) {
-    onBlocksChange(sorted.filter((_, idx) => idx !== i));
+  function openDeleteDialog(i) {
+    const block = sorted[i];
+    const gapMins = timeToMin(block.end_time) - timeToMin(block.start_time);
+    const prev = i > 0 ? sorted[i - 1] : null;
+    const next = i < sorted.length - 1 ? sorted[i + 1] : null;
+    const prevFlex = prev && (prev.type === "flexible" || prev.type === "break");
+    const nextFlex = next && (next.type === "flexible" || next.type === "break");
+    setDeleteDialog({ index: i, block, prev, next, prevFlex, nextFlex, gapMins });
+  }
+
+  function confirmDelete(option) {
+    const { index: i, block, prev, next, prevFlex, nextFlex, gapMins } = deleteDialog;
+    setDeleteDialog(null);
+
+    if (option === "empty") {
+      onBlocksChange(sorted.filter((_, idx) => idx !== i));
+      return;
+    }
+
+    if (option === "break") {
+      const withBreak = sorted.map((b, idx) =>
+        idx === i ? { title: "Break", start_time: block.start_time, end_time: block.end_time, type: "break", tip: "", done: false } : b
+      );
+      onBlocksChange(withBreak);
+      return;
+    }
+
+    if (option === "fill") {
+      const blocks = sorted.filter((_, idx) => idx !== i);
+      // After removing index i: prev is at i-1, next is now at i
+      const prevIdxNew = i - 1;
+      const nextIdxNew = i; // was i+1, shifted left
+
+      if (prevFlex && nextFlex) {
+        const half = Math.round(gapMins / 2);
+        blocks[prevIdxNew] = { ...blocks[prevIdxNew], end_time: minToTime(timeToMin(blocks[prevIdxNew].end_time) + half) };
+        blocks[nextIdxNew] = { ...blocks[nextIdxNew], start_time: minToTime(timeToMin(blocks[nextIdxNew].start_time) - (gapMins - half)) };
+      } else if (prevFlex) {
+        blocks[prevIdxNew] = { ...blocks[prevIdxNew], end_time: minToTime(timeToMin(blocks[prevIdxNew].end_time) + gapMins) };
+      } else if (nextFlex) {
+        blocks[nextIdxNew] = { ...blocks[nextIdxNew], start_time: minToTime(timeToMin(blocks[nextIdxNew].start_time) - gapMins) };
+      } else {
+        // Both neighbors fixed — insert break
+        blocks.splice(nextIdxNew, 0, { title: "Break", start_time: block.start_time, end_time: block.end_time, type: "break", tip: "", done: false });
+      }
+      onBlocksChange(blocks);
+    }
+  }
+
+  function fillPreviewText() {
+    if (!deleteDialog) return "";
+    const { prev, next, prevFlex, nextFlex, gapMins } = deleteDialog;
+    if (!prevFlex && !nextFlex) return "Both neighbors are fixed — a break will be placed instead.";
+    const half = Math.round(gapMins / 2);
+    if (prevFlex && nextFlex)
+      return `"${prev.title}" +${fmtDuration(half)}, "${next.title}" +${fmtDuration(gapMins - half)}`;
+    if (prevFlex) return `"${prev.title}" +${fmtDuration(gapMins)}`;
+    return `"${next.title}" +${fmtDuration(gapMins)}`;
   }
 
   // ── Start inline edit ──
@@ -137,7 +212,7 @@ function Schedule({ schedule, onBlocksChange, onAiAdjust, adjusting, planDate })
                           {block.done ? "✓" : "○"}
                         </button>
                         <button className="block-action-btn" onClick={() => startEdit(i)} title="Edit">✏</button>
-                        <button className="block-action-btn danger" onClick={() => deleteBlock(i)} title="Delete">✕</button>
+                        <button className="block-action-btn danger" onClick={() => openDeleteDialog(i)} title="Delete">✕</button>
                       </div>
                     )}
                   </div>
@@ -197,6 +272,30 @@ function Schedule({ schedule, onBlocksChange, onAiAdjust, adjusting, planDate })
           </div>
         ))}
       </div>
+
+      {/* Delete dialog */}
+      {deleteDialog && (
+        <div className="delete-dialog-overlay" onClick={() => setDeleteDialog(null)}>
+          <div className="delete-dialog" onClick={(e) => e.stopPropagation()}>
+            <p className="delete-dialog-title">Remove <strong>"{deleteDialog.block.title}"</strong>?</p>
+            <div className="delete-dialog-options">
+              <button className="delete-option" onClick={() => confirmDelete("empty")}>
+                <span className="delete-option-label">Leave empty</span>
+                <span className="delete-option-desc">Remove the block and leave the time slot blank</span>
+              </button>
+              <button className="delete-option" onClick={() => confirmDelete("break")}>
+                <span className="delete-option-label">Place a break</span>
+                <span className="delete-option-desc">Replace with a break in the same time slot</span>
+              </button>
+              <button className="delete-option" onClick={() => confirmDelete("fill")}>
+                <span className="delete-option-label">Fill the gap</span>
+                <span className="delete-option-desc">{fillPreviewText()}</span>
+              </button>
+            </div>
+            <button className="delete-dialog-cancel" onClick={() => setDeleteDialog(null)}>Cancel</button>
+          </div>
+        </div>
+      )}
 
       {/* AI adjustment */}
       {onAiAdjust && (
