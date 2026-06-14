@@ -33,6 +33,7 @@ function Schedule({ schedule, onBlocksChange, onAiAdjust, adjusting, planDate })
   const [showAddAt, setShowAddAt] = useState(null); // index to insert after
   const [newBlock, setNewBlock] = useState({ title: "", start_time: "", end_time: "", type: "flexible" });
   const [deleteDialog, setDeleteDialog] = useState(null); // { index, block, prev, next, prevFlex, nextFlex, gapMins }
+  const [overlapDialog, setOverlapDialog] = useState(null); // { afterIndex, newBlock, overlaps }
 
   const canEdit = !!onBlocksChange;
 
@@ -125,14 +126,65 @@ function Schedule({ schedule, onBlocksChange, onAiAdjust, adjusting, planDate })
   // ── Add block ──
   function confirmAdd(afterIndex) {
     const block = { ...newBlock, tip: "", done: false };
+
+    if (block.start_time && block.end_time) {
+      const overlaps = findOverlaps(sorted, block);
+      if (overlaps.length > 0) {
+        setOverlapDialog({ afterIndex, newBlock: block, overlaps });
+        return;
+      }
+    }
+
+    applyAdd(afterIndex, block, sorted);
+  }
+
+  function findOverlaps(blocks, block) {
+    const nStart = timeToMin(block.start_time);
+    const nEnd = timeToMin(block.end_time);
+    return blocks.reduce((acc, b, idx) => {
+      if (!b.start_time || !b.end_time) return acc;
+      const bStart = timeToMin(b.start_time);
+      const bEnd = timeToMin(b.end_time);
+      if (bStart < nEnd && bEnd > nStart) {
+        const overlapMins = Math.min(bEnd, nEnd) - Math.max(bStart, nStart);
+        const fullyContained = bStart >= nStart && bEnd <= nEnd;
+        acc.push({ idx, block: b, overlapMins, fullyContained });
+      }
+      return acc;
+    }, []);
+  }
+
+  function applyAdd(afterIndex, block, base) {
     const updated = [
-      ...sorted.slice(0, afterIndex + 1),
+      ...base.slice(0, afterIndex + 1),
       block,
-      ...sorted.slice(afterIndex + 1),
+      ...base.slice(afterIndex + 1),
     ];
     onBlocksChange(updated);
     setShowAddAt(null);
     setNewBlock({ title: "", start_time: "", end_time: "", type: "flexible" });
+  }
+
+  function confirmOverlapAdd() {
+    const { afterIndex, newBlock: block, overlaps } = overlapDialog;
+    const nStart = timeToMin(block.start_time);
+    const nEnd = timeToMin(block.end_time);
+
+    const trimmed = sorted
+      .map((b, idx) => {
+        const hit = overlaps.find((o) => o.idx === idx);
+        if (!hit) return b;
+        if (hit.fullyContained) return null; // remove entirely
+        const bStart = timeToMin(b.start_time);
+        const bEnd = timeToMin(b.end_time);
+        if (bEnd > nStart && bStart < nStart) return { ...b, end_time: minToTime(nStart) };
+        if (bStart < nEnd && bEnd > nEnd) return { ...b, start_time: minToTime(nEnd) };
+        return b;
+      })
+      .filter(Boolean);
+
+    setOverlapDialog(null);
+    applyAdd(afterIndex, block, trimmed);
   }
 
   // ── AI adjust submit ──
@@ -293,6 +345,37 @@ function Schedule({ schedule, onBlocksChange, onAiAdjust, adjusting, planDate })
               </button>
             </div>
             <button className="delete-dialog-cancel" onClick={() => setDeleteDialog(null)}>Cancel</button>
+          </div>
+        </div>
+      )}
+
+      {/* Overlap dialog */}
+      {overlapDialog && (
+        <div className="delete-dialog-overlay" onClick={() => setOverlapDialog(null)}>
+          <div className="delete-dialog" onClick={(e) => e.stopPropagation()}>
+            <p className="delete-dialog-title">This block overlaps existing tasks</p>
+            <div className="overlap-list">
+              {overlapDialog.overlaps.map((o, i) => (
+                <div key={i} className="overlap-item">
+                  <span className="overlap-name">"{o.block.title}"</span>
+                  <span className="overlap-detail">
+                    {o.fullyContained
+                      ? "will be removed (fully inside new block)"
+                      : `overlaps by ${fmtDuration(o.overlapMins)}`}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="delete-dialog-options" style={{ marginTop: 16 }}>
+              <button className="delete-option" onClick={confirmOverlapAdd}>
+                <span className="delete-option-label">Adjust & Add</span>
+                <span className="delete-option-desc">Trim overlapping tasks to make room</span>
+              </button>
+              <button className="delete-option" onClick={() => setOverlapDialog(null)}>
+                <span className="delete-option-label">Go back</span>
+                <span className="delete-option-desc">Cancel and fix the times manually</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

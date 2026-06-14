@@ -1183,6 +1183,33 @@
   color: #555;
 }
 
+.overlap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.overlap-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  background: #fff5f5;
+  border-radius: 8px;
+  border: 1px solid #fdd;
+}
+
+.overlap-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #c0392b;
+}
+
+.overlap-detail {
+  font-size: 0.8rem;
+  color: #888;
+}
+
 .adjust-form {
   margin-top: 28px;
   padding-top: 20px;
