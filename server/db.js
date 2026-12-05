@@ -13,6 +13,9 @@ const pool = process.env.SUPABASE_DB_HOST
       user: process.env.SUPABASE_DB_USER || "postgres",
       password: process.env.SUPABASE_DB_PASSWORD,
       ssl: { rejectUnauthorized: false },
+      // Each serverless instance gets its own pool; keep it tiny so many
+      // instances don't exhaust the Supabase pooler's connection limit.
+      max: process.env.VERCEL ? 1 : 10,
     })
   : new Pool({
       host: process.env.DB_HOST,

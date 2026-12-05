@@ -88,6 +88,12 @@ Only return valid JSON. No extra text.
   }
 });
 
-app.listen(port, () => {
-  console.log(`Server running at http://localhost:${port}`);
-});
+// Run as a normal server locally (`node index.js`); on Vercel the app is
+// imported by api/index.js and run as a serverless function instead.
+if (require.main === module) {
+  app.listen(port, () => {
+    console.log(`Server running at http://localhost:${port}`);
+  });
+}
+
+module.exports = app;
