@@ -35,6 +35,7 @@ function App() {
   const [adjusting, setAdjusting] = useState(false);
   const [monthSchedules, setMonthSchedules] = useState([]);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [pendingApproval, setPendingApproval] = useState(false);
 
   // Track connectivity so we can tell the user when they are seeing saved data
   useEffect(() => {
@@ -51,6 +52,7 @@ function App() {
   // Sign out and delete the offline copy of this user's data from the device
   const handleSignOut = async () => {
     await supabase.auth.signOut();
+    setPendingApproval(false);
     if ("caches" in window) await caches.delete("api-cache");
   };
 
@@ -72,7 +74,20 @@ function App() {
       config.headers.Authorization = `Bearer ${session.access_token}`;
       return config;
     });
-    return () => axios.interceptors.request.eject(interceptor);
+    // The server answers 403 "pending_approval" until the owner approves this account
+    const responseInterceptor = axios.interceptors.response.use(
+      (res) => res,
+      (err) => {
+        if (err.response?.status === 403 && err.response.data?.code === "pending_approval") {
+          setPendingApproval(true);
+        }
+        return Promise.reject(err);
+      }
+    );
+    return () => {
+      axios.interceptors.request.eject(interceptor);
+      axios.interceptors.response.eject(responseInterceptor);
+    };
   }, [session]);
 
   // Load initial data once logged in
@@ -285,6 +300,24 @@ function App() {
   // Not logged in
   if (!session) {
     return <AuthPage />;
+  }
+
+  // Logged in, but the owner hasn't approved this account yet
+  if (pendingApproval) {
+    return (
+      <div className="auth-page">
+        <div className="auth-card">
+          <h1 className="auth-logo">ADHDone</h1>
+          <p className="auth-tagline">Your account is waiting for approval.</p>
+          <p className="auth-pending-text">
+            You'll be able to use the app as soon as it's approved.
+          </p>
+          <button className="auth-submit" onClick={handleSignOut}>
+            Sign out
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (

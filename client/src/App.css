@@ -1887,3 +1887,10 @@
   color: #7a5b00;
   font-size: 0.9rem;
 }
+
+/* ---- Pending approval screen ---- */
+.auth-pending-text {
+  margin: 0 0 20px;
+  color: #6b6375;
+  text-align: center;
+}
