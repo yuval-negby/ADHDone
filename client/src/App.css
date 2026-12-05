@@ -1877,3 +1877,13 @@
   border-color: #6c63ff;
   color: #6c63ff;
 }
+/* ---- Offline banner (PWA) ---- */
+.offline-banner {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fff8e1;
+  border: 1px solid #f5d77a;
+  color: #7a5b00;
+  font-size: 0.9rem;
+}

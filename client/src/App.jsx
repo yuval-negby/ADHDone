@@ -34,6 +34,25 @@ function App() {
   const [editingTask, setEditingTask] = useState(null);
   const [adjusting, setAdjusting] = useState(false);
   const [monthSchedules, setMonthSchedules] = useState([]);
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
+
+  // Track connectivity so we can tell the user when they are seeing saved data
+  useEffect(() => {
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
+
+  // Sign out and delete the offline copy of this user's data from the device
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    if ("caches" in window) await caches.delete("api-cache");
+  };
 
   // Listen for auth state changes
   useEffect(() => {
@@ -272,10 +291,16 @@ function App() {
     <div className="app">
       <div className="app-header">
         <h1>ADHDone</h1>
-        <button className="signout-btn" onClick={() => supabase.auth.signOut()}>
+        <button className="signout-btn" onClick={handleSignOut}>
           Sign out
         </button>
       </div>
+
+      {!isOnline && (
+        <div className="offline-banner">
+          You're offline. Showing your last saved data; changes can't be saved until you reconnect.
+        </div>
+      )}
 
       {activeTab === "tasks" && (
         <>
