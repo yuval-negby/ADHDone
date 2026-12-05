@@ -1,8 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const pool = require("../db");
-const OpenAI = require("openai");
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const { generateJSON, adjustedScheduleSchema } = require("../ai");
 
 // GET /api/schedules/today
 router.get("/today", async (req, res) => {
@@ -117,7 +116,7 @@ The user wants to make this adjustment:
 Apply the requested change. Keep everything else as close to the original as possible.
 Only modify what is necessary to fulfill the request.
 
-Return the full updated schedule as a JSON array. Each block must have:
+Return the full updated schedule in the "blocks" array. Each block has:
 - "title": string
 - "start_time": "HH:MM" (24h)
 - "end_time": "HH:MM" (24h)
@@ -125,18 +124,11 @@ Return the full updated schedule as a JSON array. Each block must have:
 - "tip": string (keep original tips where unchanged, empty string for breaks)
 - "done": boolean (preserve existing done state)
 
-Only return valid JSON. No extra text.
 `;
 
   try {
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o",
-      messages: [{ role: "user", content: prompt }],
-      temperature: 0.5,
-    });
-    const raw = response.choices[0].message.content.trim();
-    const json = raw.replace(/^```json\n?/, "").replace(/\n?```$/, "");
-    res.json({ blocks: JSON.parse(json) });
+    const { blocks: updated } = await generateJSON(prompt, adjustedScheduleSchema);
+    res.json({ blocks: updated });
   } catch (err) {
     console.error("Adjust error:", err.message);
     res.status(500).json({ error: "Failed to adjust schedule." });
@@ -167,7 +159,7 @@ The user wants to make this adjustment:
 Apply the requested change. Keep everything else as close to the original as possible.
 Only modify what is necessary to fulfill the request.
 
-Return the full updated schedule as a JSON array. Each block must have:
+Return the full updated schedule in the "blocks" array. Each block has:
 - "title": string
 - "start_time": "HH:MM" (24h)
 - "end_time": "HH:MM" (24h)
@@ -175,18 +167,10 @@ Return the full updated schedule as a JSON array. Each block must have:
 - "tip": string (keep original tips where unchanged, empty string for breaks)
 - "done": boolean (preserve existing done state)
 
-Only return valid JSON. No extra text.
 `;
 
   try {
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o",
-      messages: [{ role: "user", content: prompt }],
-      temperature: 0.5,
-    });
-    const raw = response.choices[0].message.content.trim();
-    const json = raw.replace(/^```json\n?/, "").replace(/\n?```$/, "");
-    const updated = JSON.parse(json);
+    const { blocks: updated } = await generateJSON(prompt, adjustedScheduleSchema);
 
     const result = await pool.query(
       "UPDATE schedules SET blocks = $1 WHERE id = $2 AND user_id = $3 RETURNING *",

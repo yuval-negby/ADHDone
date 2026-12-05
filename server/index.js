@@ -1,7 +1,7 @@
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
-const OpenAI = require("openai");
+const { generateJSON, scheduleSchema } = require("./ai");
 const auth = require("./middleware/auth");
 
 const app = express();
@@ -9,8 +9,6 @@ const port = process.env.PORT || 3001;
 
 app.use(cors());
 app.use(express.json());
-
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 const tasksRouter = require("./routes/tasks");
 app.use("/api/tasks", auth, tasksRouter);
@@ -63,28 +61,21 @@ STRICT rules for breaks:
 - Only add a break if there is a gap of 90+ minutes between tasks. One break per gap maximum. If mood is "tired" or "low energy", the break can be 30–45 min. If mood is "motivated" or "focused", keep it to 15–20 min.
 - Never add "relax", "free time", "evening relaxation", "wind down", or leisure blocks. Leave empty time empty.
 
-Return a JSON array of schedule blocks in chronological order. Each block must have:
+Return the schedule blocks in chronological order in the "blocks" array. Each block has:
 - "title": the task or step name
 - "start_time": "HH:MM" (24h format)
 - "end_time": "HH:MM" (24h format)
 - "type": "fixed", "flexible", or "break"
 - "tip": short ADHD-friendly tip (empty string for fixed tasks and breaks)
 
-Only return valid JSON. No extra text.
 `;
 
   try {
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o",
-      messages: [{ role: "user", content: prompt }],
-      temperature: 0.7,
-    });
-    const raw = response.choices[0].message.content.trim();
-    const json = raw.replace(/^```json\n?/, "").replace(/\n?```$/, "");
-    res.json({ schedule: JSON.parse(json) });
+    const { blocks } = await generateJSON(prompt, scheduleSchema);
+    res.json({ schedule: blocks });
   } catch (err) {
-    console.error("OpenAI error:", err.message);
-    res.status(500).json({ error: "Failed to build the schedule. Check your API key." });
+    console.error("AI error:", err.message);
+    res.status(500).json({ error: "Failed to build the schedule." });
   }
 });
 

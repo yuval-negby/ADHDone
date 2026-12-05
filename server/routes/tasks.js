@@ -1,8 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const pool = require("../db");
-const OpenAI = require("openai");
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const { generateJSON, subtasksSchema } = require("../ai");
 
 function toLocalDateStr(date) {
   const y = date.getFullYear();
@@ -200,22 +199,13 @@ ${task.notes ? `Additional context: "${task.notes}"` : ""}
 
 Break this into smaller, concrete subtasks that can each be done in a single focused session (30–90 min max).
 Each subtask should be specific and actionable — not vague like "work on it".
-Return a JSON array. Each item has:
+Return them in the "subtasks" array. Each item has:
 - "title": short action phrase starting with a verb
 - "notes": one sentence of helpful context or clarification (can be empty string)
 
-Only return valid JSON. No extra text.
 `;
 
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o",
-      messages: [{ role: "user", content: prompt }],
-      temperature: 0.7,
-    });
-
-    const raw = response.choices[0].message.content.trim();
-    const json = raw.replace(/^```json\n?/, "").replace(/\n?```$/, "");
-    const subtasks = JSON.parse(json);
+    const { subtasks } = await generateJSON(prompt, subtasksSchema);
 
     await pool.query(
       "DELETE FROM tasks WHERE parent_id = $1 AND user_id = $2",
