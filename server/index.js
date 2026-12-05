@@ -7,7 +7,15 @@ const auth = require("./middleware/auth");
 const app = express();
 const port = process.env.PORT || 3001;
 
-app.use(cors());
+// Only the app's own site (and local dev servers) may call this API from a
+// browser. Extra origins can be added via CORS_ORIGINS (comma-separated).
+const allowedOrigins = [
+  "https://adhdone-lyart.vercel.app",
+  "http://localhost:5173", // vite dev
+  "http://localhost:4173", // vite preview
+  ...(process.env.CORS_ORIGINS || "").split(",").map((o) => o.trim()).filter(Boolean),
+];
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
 const tasksRouter = require("./routes/tasks");
