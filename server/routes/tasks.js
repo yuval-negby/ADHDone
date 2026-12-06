@@ -264,11 +264,14 @@ router.post("/:id/subtask", async (req, res) => {
   const { title, notes } = req.body;
   if (!title) return res.status(400).json({ error: "Title is required." });
   try {
+    // Only under a parent task the user owns
     const result = await pool.query(
       `INSERT INTO tasks (title, notes, parent_id, task_type, user_id)
-       VALUES ($1, $2, $3, 'flexible', $4) RETURNING *`,
+       SELECT $1, $2, id, 'flexible', $4 FROM tasks WHERE id = $3 AND user_id = $4
+       RETURNING *`,
       [title, notes || null, id, req.user.id]
     );
+    if (result.rows.length === 0) return res.status(404).json({ error: "Task not found." });
     res.status(201).json(result.rows[0]);
   } catch (err) {
     console.error(err.message);

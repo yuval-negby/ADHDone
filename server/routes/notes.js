@@ -36,10 +36,10 @@ router.get("/", async (req, res) => {
 
 // POST /api/notes  { title?, body? }
 router.post("/", async (req, res) => {
+  const invalid = validate({ title: req.body.title, body: req.body.body });
+  if (invalid) return res.status(400).json({ error: invalid });
   const title = (req.body.title ?? "").trim();
   const body = (req.body.body ?? "").trim();
-  const invalid = validate({ title, body });
-  if (invalid) return res.status(400).json({ error: invalid });
   if (!title && !body) return res.status(400).json({ error: "A note needs a title or some text." });
   try {
     const result = await pool.query(
