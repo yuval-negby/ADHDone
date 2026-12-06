@@ -263,7 +263,7 @@ function Schedule({ schedule, onBlocksChange, onAiAdjust, adjusting, planDate })
                         >
                           {block.done ? "✓" : "○"}
                         </button>
-                        <button className="block-action-btn" onClick={() => startEdit(i)} title="Edit">✏</button>
+                        <button className="block-action-btn" onClick={() => startEdit(i)} title="Edit">✎</button>
                         <button className="block-action-btn danger" onClick={() => openDeleteDialog(i)} title="Delete">✕</button>
                       </div>
                     )}

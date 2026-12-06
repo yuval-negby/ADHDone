@@ -1,111 +1,184 @@
+/* ==========================================================================
+   Design tokens and base styles.
+   Every color in the app comes from these variables; dark mode only swaps
+   the values, so components never need their own dark-mode rules.
+   ========================================================================== */
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
-
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
   color-scheme: light dark;
+
+  /* Surfaces */
+  --bg: #f6f6fb;              /* page background */
+  --surface: #ffffff;         /* cards, panels, inputs */
+  --surface-muted: #f1f0f8;   /* subtle fills: done items, hover */
+  --border: #e4e2f0;
+  --border-strong: #cfcbeb;
+
+  /* Text */
+  --text: #1c1a2b;
+  --text-muted: #5f5c74;
+  --text-faint: #8d8aa3;
+
+  /* Brand (also used for fixed tasks) */
+  --primary: #6c63ff;
+  --primary-hover: #5a51eb;
+  --primary-soft: #efeeff;    /* tinted backgrounds */
+  --primary-text: #4c43d9;    /* primary-colored text on light surfaces */
+  --on-primary: #ffffff;
+
+  /* Flexible tasks / success */
+  --green: #10b981;
+  --green-soft: #e7f7f0;
+  --green-text: #0b7a57;
+
+  /* Breaks */
+  --gray-bar: #d9d8e3;
+
+  /* Danger */
+  --danger: #d93f3f;
+  --danger-soft: #fdeeee;
+
+  /* Warning (offline) */
+  --warn-bg: #fff6dc;
+  --warn-border: #f0d68a;
+  --warn-text: #765800;
+
+  --overlay: rgba(20, 18, 40, 0.4);
+  --shadow-sm: 0 1px 2px rgba(28, 26, 43, 0.06);
+  --shadow: 0 2px 8px rgba(28, 26, 43, 0.06), 0 1px 2px rgba(28, 26, 43, 0.04);
+  --shadow-lg: 0 12px 32px rgba(28, 26, 43, 0.16);
+
+  /* Shape and type */
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.45;
   color: var(--text);
   background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  -webkit-tap-highlight-color: transparent;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
+    --bg: #111118;
+    --surface: #1b1a25;
+    --surface-muted: #23222f;
+    --border: #2e2c3d;
+    --border-strong: #423f5c;
 
-  #social .button-icon {
-    filter: invert(1) brightness(2);
+    --text: #ecebf5;
+    --text-muted: #aba8c0;
+    --text-faint: #7c7994;
+
+    --primary: #6c63ff;
+    --primary-hover: #7f77ff;
+    --primary-soft: #26244a;
+    --primary-text: #aca6ff;
+    --on-primary: #ffffff;
+
+    --green: #2bc48e;
+    --green-soft: #15302a;
+    --green-text: #5fd9ad;
+
+    --gray-bar: #3b3a4a;
+
+    --danger: #f06a6a;
+    --danger-soft: #3a1e22;
+
+    --warn-bg: #2f2814;
+    --warn-border: #5c4a17;
+    --warn-text: #f1d27a;
+
+    --overlay: rgba(0, 0, 0, 0.6);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
   }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
   min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+  background: var(--bg);
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
+h1, h2, h3, p {
   margin: 0;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Shared text fields */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="date"],
+input[type="time"],
+select,
+textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s;
+}
+
+textarea {
+  resize: vertical;
+  line-height: 1.4;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.6;
+}
+
+::placeholder {
+  color: var(--text-faint);
+}
+
+input[type="checkbox"] {
+  accent-color: var(--primary);
 }

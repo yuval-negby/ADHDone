@@ -43,7 +43,7 @@ function TaskForm({ onSubmit, loading, offline }) {
           value={moodNote}
           onChange={(e) => setMoodNote(e.target.value)}
           disabled={loading}
-          rows={2}
+          rows={3}
         />
       </div>
 
@@ -74,7 +74,7 @@ function TaskForm({ onSubmit, loading, offline }) {
           value={requests}
           onChange={(e) => setRequests(e.target.value)}
           disabled={loading}
-          rows={2}
+          rows={3}
         />
       </div>
 
