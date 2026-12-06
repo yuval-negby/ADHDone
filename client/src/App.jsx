@@ -210,9 +210,32 @@ function App() {
   }
 
   function handlePlanDay(flexibleTasks) {
+    setError("");
+    if (flexibleTasks.length === 0) {
+      // No flexible tasks picked: build the schedule straight from that day's
+      // fixed tasks (no AI needed), so it can still be saved and get reminders
+      if (planFixed.length === 0) {
+        alert("Pick at least one task to plan, or add a fixed task for that day.");
+        return;
+      }
+      const blocks = [...planFixed]
+        .sort((a, b) => (a.start_time > b.start_time ? 1 : -1))
+        .map((t) => ({
+          title: t.title,
+          start_time: t.start_time.slice(0, 5),
+          end_time: t.end_time.slice(0, 5),
+          type: "fixed",
+          tip: "",
+          done: false,
+        }));
+      setPlanFlexible([]);
+      setCurrentMood("");
+      setSchedule(blocks);
+      setActiveTab("schedule");
+      return;
+    }
     setPlanFlexible(flexibleTasks);
     setSchedule([]);
-    setError("");
     setActiveTab("schedule");
   }
 

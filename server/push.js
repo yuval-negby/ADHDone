@@ -112,7 +112,9 @@ async function sendToUser(pool, subscriptions, payload) {
       await transport.send(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
         JSON.stringify(payload),
-        { TTL: 60 * 30 }
+        // "high" makes Android deliver right away instead of batching it
+        // until the phone wakes up (the default "normal" can arrive minutes late)
+        { TTL: 60 * 30, urgency: "high" }
       );
       delivered++;
     } catch (err) {
