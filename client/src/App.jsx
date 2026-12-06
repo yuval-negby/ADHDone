@@ -17,7 +17,6 @@ function App() {
   const [session, setSession] = useState(undefined); // undefined = loading, null = logged out
   const [activeTab, setActiveTab] = useState("tasks");
   const [tasks, setTasks] = useState([]);
-  const [todayFixed, setTodayFixed] = useState([]);
   const [planFixed, setPlanFixed] = useState([]);
   const [planFlexible, setPlanFlexible] = useState([]);
   const [planDate, setPlanDate] = useState(() => {
@@ -71,6 +70,12 @@ function App() {
   useEffect(() => {
     if (!session) return;
     const interceptor = axios.interceptors.request.use((config) => {
+      // Offline, only reads can be answered (from the saved copy); stop writes here
+      if (!navigator.onLine && config.method !== "get") {
+        const offlineError = new Error("offline");
+        offlineError.offline = true;
+        return Promise.reject(offlineError);
+      }
       config.headers.Authorization = `Bearer ${session.access_token}`;
       return config;
     });
@@ -94,7 +99,6 @@ function App() {
   useEffect(() => {
     if (!session) return;
     axios.get(`${API}/tasks`).then((res) => setTasks(res.data));
-    axios.get(`${API}/tasks/today`).then((res) => setTodayFixed(res.data));
     const d = new Date();
     d.setDate(d.getDate() + 1);
     const tomorrow = d.toISOString().split("T")[0];
@@ -106,7 +110,6 @@ function App() {
     const res = await axios.post(`${API}/tasks`, taskData);
     setTasks((prev) => [...prev, res.data]);
     if (taskData.task_type === "fixed") {
-      axios.get(`${API}/tasks/today`).then((res) => setTodayFixed(res.data));
       fetchFixedForDate(planDate);
     }
   }
@@ -131,13 +134,13 @@ function App() {
   async function deleteTask(id) {
     await axios.delete(`${API}/tasks/${id}`);
     setTasks((prev) => prev.filter((t) => t.id !== id && t.parent_id !== id));
-    setTodayFixed((prev) => prev.filter((t) => t.id !== id));
+    setPlanFixed((prev) => prev.filter((t) => t.id !== id));
   }
 
-  async function skipToday(id) {
-    const res = await axios.post(`${API}/tasks/${id}/skip`);
+  async function skipDay(id) {
+    const res = await axios.post(`${API}/tasks/${id}/skip`, { date: planDate });
     setTasks((prev) => prev.map((t) => (t.id === id ? res.data : t)));
-    setTodayFixed((prev) => prev.filter((t) => t.id !== id));
+    setPlanFixed((prev) => prev.filter((t) => t.id !== id));
   }
 
   async function aiBreakdown(taskId) {
@@ -201,8 +204,10 @@ function App() {
         mood, moodNote, requests, dayStart, dayEnd,
       });
       setSchedule(res.data.schedule);
-    } catch {
-      setError("Something went wrong. Is the server running?");
+    } catch (err) {
+      setError(err.offline
+        ? "You're offline. Connect to the internet to build a schedule."
+        : "Something went wrong building your schedule. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -258,8 +263,10 @@ function App() {
       setSavedSchedules((prev) =>
         prev.map((s) => (s.id === scheduleId ? { ...s, blocks: res.data.blocks } : s))
       );
-    } catch {
-      alert("Failed to adjust schedule. Try again.");
+    } catch (err) {
+      alert(err.offline
+        ? "You're offline. Connect to the internet to adjust the schedule."
+        : "Failed to adjust schedule. Try again.");
     } finally {
       setAdjusting(false);
     }
@@ -272,8 +279,10 @@ function App() {
         instruction, blocks: schedule,
       });
       setSchedule(res.data.blocks);
-    } catch {
-      alert("Failed to adjust schedule. Try again.");
+    } catch (err) {
+      alert(err.offline
+        ? "You're offline. Connect to the internet to adjust the schedule."
+        : "Failed to adjust schedule. Try again.");
     } finally {
       setAdjusting(false);
     }
@@ -359,7 +368,7 @@ function App() {
             onPlanDay={handlePlanDay}
             onUpdate={updateTask}
             onDelete={deleteTask}
-            onSkipToday={skipToday}
+            onSkipDay={skipDay}
             onAiBreakdown={aiBreakdown}
             onEdit={setEditingTask}
           />
@@ -415,7 +424,7 @@ function App() {
 
           {planFlexible.length > 0 && schedule.length === 0 && (
             <>
-              <TaskForm onSubmit={handleSubmit} loading={loading} />
+              <TaskForm onSubmit={handleSubmit} loading={loading} offline={!isOnline} />
               {error && <p className="error">{error}</p>}
             </>
           )}

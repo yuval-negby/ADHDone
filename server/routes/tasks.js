@@ -113,10 +113,15 @@ router.post("/", async (req, res) => {
   }
 });
 
-// POST /api/tasks/:id/skip
+// POST /api/tasks/:id/skip  { date: "YYYY-MM-DD" }
+// Skips a recurring fixed task on one date. The client sends the date it is
+// showing, so this works for any planned day and in the user's own timezone.
 router.post("/:id/skip", async (req, res) => {
   const { id } = req.params;
-  const todayStr = new Date().toISOString().split("T")[0];
+  const date = req.body?.date;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) {
+    return res.status(400).json({ error: "date (YYYY-MM-DD) is required." });
+  }
   try {
     const existing = await pool.query(
       "SELECT skipped_dates FROM tasks WHERE id = $1 AND user_id = $2",
@@ -125,7 +130,7 @@ router.post("/:id/skip", async (req, res) => {
     if (existing.rows.length === 0) return res.status(404).json({ error: "Task not found." });
 
     const skipped = JSON.parse(existing.rows[0].skipped_dates || "[]");
-    if (!skipped.includes(todayStr)) skipped.push(todayStr);
+    if (!skipped.includes(date)) skipped.push(date);
 
     const result = await pool.query(
       "UPDATE tasks SET skipped_dates = $1 WHERE id = $2 AND user_id = $3 RETURNING *",

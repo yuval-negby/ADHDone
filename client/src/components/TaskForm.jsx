@@ -8,7 +8,7 @@ const MOODS = [
   { value: "motivated", label: "Motivated" },
 ];
 
-function TaskForm({ onSubmit, loading }) {
+function TaskForm({ onSubmit, loading, offline }) {
   const [mood, setMood] = useState("focused");
   const [dayStart, setDayStart] = useState("08:00");
   const [dayEnd, setDayEnd] = useState("22:00");
@@ -78,8 +78,12 @@ function TaskForm({ onSubmit, loading }) {
         />
       </div>
 
-      <button type="submit" className="submit-btn" disabled={loading}>
-        {loading ? "Building your schedule..." : "Build my schedule"}
+      <button type="submit" className="submit-btn" disabled={loading || offline}>
+        {loading
+          ? "Building your schedule..."
+          : offline
+            ? "Connect to the internet to build a schedule"
+            : "Build my schedule"}
       </button>
     </form>
   );

@@ -115,7 +115,7 @@ function isOverdue(dateStr) {
   return new Date(dateStr) < new Date();
 }
 
-function TaskList({ tasks, todayFixed, onAdd, onPlanDay, onUpdate, onDelete, onSkipToday, onAiBreakdown, onEdit }) {
+function TaskList({ tasks, todayFixed, onAdd, onPlanDay, onUpdate, onDelete, onSkipDay, onAiBreakdown, onEdit }) {
   const [selected, setSelected] = useState([]); // ids of selected subtasks or childless tasks
   const [expanded, setExpanded] = useState({}); // parentId -> bool
   const [breaking, setBreaking] = useState({}); // taskId -> bool (loading state)
@@ -201,7 +201,7 @@ function TaskList({ tasks, todayFixed, onAdd, onPlanDay, onUpdate, onDelete, onS
                     </span>
                   </div>
                   <div className="task-item-actions">
-                    <button className="action-btn" onClick={() => onSkipToday(task.id)}>Skip today</button>
+                    <button className="action-btn" onClick={() => onSkipDay(task.id)}>Skip this day</button>
                     <button className="action-btn danger" onClick={() => onDelete(task.id)}>Delete</button>
                   </div>
                 </div>
