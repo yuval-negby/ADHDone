@@ -1805,6 +1805,71 @@
   font-size: 0.9rem;
 }
 
+/* ---------- Demo ---------- */
+
+.auth-demo-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 12px 16px;
+  background: var(--green-soft);
+  border: 1.5px solid var(--green);
+  border-radius: var(--radius);
+  color: var(--green-text);
+  font-size: 1rem;
+  font-weight: 700;
+  transition: background 0.15s;
+}
+
+.auth-demo-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--green-soft) 70%, var(--green) 30%);
+}
+
+.auth-demo-btn:disabled {
+  opacity: 0.7;
+}
+
+.auth-demo-sub {
+  font-size: 0.8rem;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  color: var(--text-faint);
+  font-size: 0.85rem;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* Reminders are off in the demo, so hide the per-block bells */
+.is-demo .block-action-btn.bell {
+  display: none;
+}
+
+.demo-banner {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  background: var(--green-soft);
+  border: 1px solid var(--green);
+  border-radius: var(--radius-sm);
+  color: var(--green-text);
+  font-size: 0.88rem;
+}
+
 /* ---------- Phones ---------- */
 
 @media (max-width: 600px) {

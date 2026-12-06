@@ -3,6 +3,8 @@ const express = require("express");
 const cors = require("cors");
 const { generateJSON, scheduleSchema } = require("./ai");
 const auth = require("./middleware/auth");
+const pool = require("./db");
+const demo = require("./demo");
 
 const app = express();
 const port = process.env.PORT || 3001;
@@ -30,9 +32,22 @@ app.use("/api/notes", auth, notesRouter);
 // The cron tick authenticates with CRON_SECRET, so it is mounted before auth
 const push = require("./routes/push");
 app.post("/api/push/tick", push.tick);
-app.use("/api/push", auth, push.router);
+app.use("/api/push", auth, demo.notForDemo, push.router);
 
-app.post("/api/breakdown", auth, async (req, res) => {
+// Public demo: is it on, and a demo session for "Try the demo"
+app.get("/api/demo", (req, res) => res.json({ enabled: demo.isEnabled() }));
+app.post("/api/demo/session", async (req, res) => {
+  if (!demo.isEnabled()) return res.status(404).json({ error: "The demo is turned off." });
+  try {
+    await demo.ensureFresh(pool);
+    res.json({ access_token: demo.issueToken() });
+  } catch (err) {
+    console.error("Demo session failed:", err.message);
+    res.status(500).json({ error: "Couldn't start the demo. Please try again." });
+  }
+});
+
+app.post("/api/breakdown", auth, demo.aiLimit(pool), async (req, res) => {
   const { fixedTasks = [], flexibleTasks = [], mood, moodNote, requests, dayStart = "08:00", dayEnd = "22:00" } = req.body;
 
   if (fixedTasks.length === 0 && flexibleTasks.length === 0) {

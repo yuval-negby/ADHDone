@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const pool = require("../db");
+const { aiLimit } = require("../demo");
 const { generateJSON, adjustedScheduleSchema } = require("../ai");
 
 // GET /api/schedules/today
@@ -141,7 +142,7 @@ Return the full updated schedule in the "blocks" array. Each block has:
 }
 
 // POST /api/schedules/adjust — stateless AI adjustment (unsaved schedules)
-router.post("/adjust", async (req, res) => {
+router.post("/adjust", aiLimit(pool), async (req, res) => {
   const { instruction, blocks } = req.body;
   if (!instruction || !blocks) {
     return res.status(400).json({ error: "Instruction and blocks are required." });
@@ -159,7 +160,7 @@ router.post("/adjust", async (req, res) => {
 });
 
 // POST /api/schedules/:id/adjust
-router.post("/:id/adjust", async (req, res) => {
+router.post("/:id/adjust", aiLimit(pool), async (req, res) => {
   const { id } = req.params;
   const { instruction, blocks } = req.body;
   if (!instruction || !blocks) {

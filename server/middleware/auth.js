@@ -1,6 +1,7 @@
 const jwt = require("jsonwebtoken");
 const jwksRsa = require("jwks-rsa");
 const pool = require("../db");
+const demo = require("../demo");
 
 const jwks = jwksRsa({
   jwksUri: `${process.env.SUPABASE_URL}/auth/v1/.well-known/jwks.json`,
@@ -37,6 +38,14 @@ module.exports = function auth(req, res, next) {
     return res.status(401).json({ error: "Missing auth token." });
   }
   const token = header.slice(7);
+
+  // Demo visitors carry our own HS256 token instead of a Supabase one
+  const demoUser = demo.verifyToken(token);
+  if (demoUser) {
+    req.user = demoUser;
+    return next();
+  }
+
   jwt.verify(token, getKey, { algorithms: ["ES256", "RS256"] }, async (err, payload) => {
     if (err || !payload.sub) return res.status(401).json({ error: "Invalid or expired token." });
     try {

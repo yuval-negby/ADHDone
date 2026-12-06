@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import axios from "axios";
 import { supabase } from "./lib/supabase";
 import TaskList from "./components/TaskList";
@@ -23,8 +23,25 @@ function toLocalDateStr(date) {
   return `${y}-${m}-${d}`;
 }
 
+const DEMO_TOKEN_KEY = "adhdone-demo-token";
+
+// Message for a failed AI request; the demo's daily limit has its own text
+function aiError(err, offlineText, fallback) {
+  if (err.offline) return offlineText;
+  if (err.response?.data?.code === "demo_ai_limit") return err.response.data.error;
+  return fallback;
+}
+
 function App() {
-  const [session, setSession] = useState(undefined); // undefined = loading, null = logged out
+  const [authSession, setAuthSession] = useState(undefined); // undefined = loading, null = logged out
+  // Demo visitors get a token from our server instead of a Supabase session
+  const [demoToken, setDemoToken] = useState(() => localStorage.getItem(DEMO_TOKEN_KEY));
+  const session = useMemo(() => {
+    if (authSession) return authSession;
+    if (demoToken) return { access_token: demoToken, demo: true };
+    return authSession;
+  }, [authSession, demoToken]);
+  const isDemo = !!session?.demo;
   // A tapped reminder opens the app at /?tab=schedule
   const [activeTab, setActiveTab] = useState(() => {
     const tab = new URLSearchParams(window.location.search).get("tab");
@@ -65,20 +82,40 @@ function App() {
 
   // Sign out and delete the offline copy of this user's data from the device
   const handleSignOut = async () => {
-    // Stop this device's reminders first, while the request is still signed in
-    try { await disablePush(API); } catch { /* offline or never enabled */ }
-    await supabase.auth.signOut();
+    if (session?.demo) {
+      exitDemo();
+    } else {
+      // Stop this device's reminders first, while the request is still signed in
+      try { await disablePush(API); } catch { /* offline or never enabled */ }
+      await supabase.auth.signOut();
+    }
     setPendingApproval(false);
     if ("caches" in window) await caches.delete("api-cache");
+  };
+
+  const startDemo = (token) => {
+    localStorage.setItem(DEMO_TOKEN_KEY, token);
+    setDemoToken(token);
+  };
+
+  const exitDemo = () => {
+    localStorage.removeItem(DEMO_TOKEN_KEY);
+    setDemoToken(null);
+    setTasks([]);
+    setSavedSchedules([]);
+    setSchedule([]);
+    setPlanFixed([]);
+    setPlanFlexible([]);
+    setActiveTab("tasks");
   };
 
   // Listen for auth state changes
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
+      setAuthSession(session);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
+      setAuthSession(session);
     });
     return () => subscription.unsubscribe();
   }, []);
@@ -102,6 +139,11 @@ function App() {
       (err) => {
         if (err.response?.status === 403 && err.response.data?.code === "pending_approval") {
           setPendingApproval(true);
+        }
+        // The demo token expired, or the demo was turned off: back to the login page
+        if (err.response?.status === 401 && session.demo) {
+          localStorage.removeItem(DEMO_TOKEN_KEY);
+          setDemoToken(null);
         }
         return Promise.reject(err);
       }
@@ -171,11 +213,17 @@ function App() {
   }
 
   async function aiBreakdown(taskId) {
-    const res = await axios.post(`${API}/tasks/${taskId}/breakdown`);
-    setTasks((prev) => [
-      ...prev.filter((t) => t.parent_id !== taskId),
-      ...res.data,
-    ]);
+    try {
+      const res = await axios.post(`${API}/tasks/${taskId}/breakdown`);
+      setTasks((prev) => [
+        ...prev.filter((t) => t.parent_id !== taskId),
+        ...res.data,
+      ]);
+    } catch (err) {
+      alert(aiError(err,
+        "You're offline. Connect to the internet to break down tasks.",
+        "Couldn't break down the task. Please try again."));
+    }
   }
 
   async function saveTaskEdits(id, changes) {
@@ -255,9 +303,9 @@ function App() {
       });
       setSchedule(res.data.schedule);
     } catch (err) {
-      setError(err.offline
-        ? "You're offline. Connect to the internet to build a schedule."
-        : "Something went wrong building your schedule. Please try again.");
+      setError(aiError(err,
+        "You're offline. Connect to the internet to build a schedule.",
+        "Something went wrong building your schedule. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -314,9 +362,9 @@ function App() {
         prev.map((s) => (s.id === scheduleId ? { ...s, blocks: res.data.blocks } : s))
       );
     } catch (err) {
-      alert(err.offline
-        ? "You're offline. Connect to the internet to adjust the schedule."
-        : "Failed to adjust schedule. Try again.");
+      alert(aiError(err,
+        "You're offline. Connect to the internet to adjust the schedule.",
+        "Failed to adjust schedule. Try again."));
     } finally {
       setAdjusting(false);
     }
@@ -330,9 +378,9 @@ function App() {
       });
       setSchedule(res.data.blocks);
     } catch (err) {
-      alert(err.offline
-        ? "You're offline. Connect to the internet to adjust the schedule."
-        : "Failed to adjust schedule. Try again.");
+      alert(aiError(err,
+        "You're offline. Connect to the internet to adjust the schedule.",
+        "Failed to adjust schedule. Try again."));
     } finally {
       setAdjusting(false);
     }
@@ -358,7 +406,7 @@ function App() {
 
   // Not logged in
   if (!session) {
-    return <AuthPage />;
+    return <AuthPage api={API} onDemo={startDemo} />;
   }
 
   // Logged in, but the owner hasn't approved this account yet
@@ -380,21 +428,28 @@ function App() {
   }
 
   return (
-    <div className="app">
+    <div className={`app ${isDemo ? "is-demo" : ""}`}>
       <div className="app-header">
         <h1>ADHDone</h1>
         <div className="app-header-actions">
-          <button className="signout-btn icon-btn" onClick={() => setShowReminders(true)} aria-label="Reminders" title="Reminders">
+          {!isDemo && <button className="signout-btn icon-btn" onClick={() => setShowReminders(true)} aria-label="Reminders" title="Reminders">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
               <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
             </svg>
-          </button>
+          </button>}
           <button className="signout-btn" onClick={handleSignOut}>
-            Sign out
+            {isDemo ? "Exit demo" : "Sign out"}
           </button>
         </div>
       </div>
+
+      {isDemo && (
+        <div className="demo-banner">
+          <strong>You're trying the demo.</strong> Add, edit and plan anything; it all resets
+          tomorrow. AI requests are limited per day, and reminders are off in the demo.
+        </div>
+      )}
 
       {!isOnline && (
         <div className="offline-banner">

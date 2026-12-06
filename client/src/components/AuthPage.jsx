@@ -1,13 +1,33 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import axios from "axios";
 import { supabase } from "../lib/supabase";
 
-function AuthPage() {
+function AuthPage({ api, onDemo }) {
+  const [demoEnabled, setDemoEnabled] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [mode, setMode] = useState("login"); // "login" | "signup"
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // Show "Try the demo" only when the server has the demo turned on
+  useEffect(() => {
+    axios.get(`${api}/demo`).then((res) => setDemoEnabled(!!res.data.enabled)).catch(() => {});
+  }, [api]);
+
+  async function startDemo() {
+    setError("");
+    setDemoLoading(true);
+    try {
+      const res = await axios.post(`${api}/demo/session`);
+      onDemo(res.data.access_token);
+    } catch {
+      setError("Couldn't start the demo. Please try again in a moment.");
+      setDemoLoading(false);
+    }
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -19,7 +39,7 @@ function AuthPage() {
       if (mode === "signup") {
         const { error } = await supabase.auth.signUp({ email, password });
         if (error) throw error;
-        setMessage("Check your email to confirm your account.");
+        setMessage("Check your email to confirm your account. New accounts are approved by hand before they can be used.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
@@ -36,6 +56,16 @@ function AuthPage() {
       <div className="auth-card">
         <h1 className="auth-logo">ADHDone</h1>
         <p className="auth-tagline">Your ADHD-friendly day planner</p>
+
+        {demoEnabled && (
+          <>
+            <button className="auth-demo-btn" onClick={startDemo} disabled={demoLoading}>
+              {demoLoading ? "Starting the demo…" : "Try the demo"}
+              <span className="auth-demo-sub">No sign-up needed · sample data included</span>
+            </button>
+            <div className="auth-divider"><span>or</span></div>
+          </>
+        )}
 
         <div className="auth-tabs">
           <button

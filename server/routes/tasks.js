@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const pool = require("../db");
+const { aiLimit } = require("../demo");
 const { generateJSON, subtasksSchema } = require("../ai");
 
 function toLocalDateStr(date) {
@@ -210,7 +211,7 @@ router.patch("/:id", async (req, res) => {
 });
 
 // POST /api/tasks/:id/breakdown
-router.post("/:id/breakdown", async (req, res) => {
+router.post("/:id/breakdown", aiLimit(pool), async (req, res) => {
   const { id } = req.params;
   try {
     const taskResult = await pool.query(
