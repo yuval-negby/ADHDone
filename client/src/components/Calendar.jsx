@@ -76,15 +76,16 @@ function Calendar({ tasks, monthSchedules, onMonthChange, onViewDate, onPlanDate
 
   useEffect(() => {
     onMonthChange(year, month);
-    setSelectedDay(null);
-  }, [year, month]);
+  }, [year, month, onMonthChange]);
 
   function prevMonth() {
+    setSelectedDay(null);
     if (month === 1) { setYear((y) => y - 1); setMonth(12); }
     else setMonth((m) => m - 1);
   }
 
   function nextMonth() {
+    setSelectedDay(null);
     if (month === 12) { setYear((y) => y + 1); setMonth(1); }
     else setMonth((m) => m + 1);
   }

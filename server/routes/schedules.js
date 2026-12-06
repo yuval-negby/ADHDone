@@ -93,28 +93,42 @@ router.patch("/:id", async (req, res) => {
   }
 });
 
-// POST /api/schedules/adjust — stateless AI adjustment (unsaved schedules)
-router.post("/adjust", async (req, res) => {
-  const { instruction, blocks } = req.body;
-  if (!instruction || !blocks) {
-    return res.status(400).json({ error: "Instruction and blocks are required." });
-  }
+// Times are "HH:MM"; an end of "00:00" after a later start means midnight.
+function endMinutes(block) {
+  const [h, m] = block.end_time.split(":").map(Number);
+  const mins = h * 60 + m;
+  return mins === 0 ? 24 * 60 : mins;
+}
+const toHHMM = (mins) =>
+  `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
 
+// Saved schedules don't store the day's start/end, so the window is taken from
+// the schedule itself; without it the AI could push blocks past the day's end.
+function buildAdjustPrompt(blocks, instruction) {
   const blocksSummary = blocks.map((b) =>
     `${b.start_time}–${b.end_time} | ${b.type} | ${b.title}${b.done ? " (done)" : ""}`
   ).join("\n");
+  const starts = blocks.map((b) => {
+    const [h, m] = b.start_time.split(":").map(Number);
+    return h * 60 + m;
+  });
+  const dayStart = toHHMM(Math.min(...starts));
+  const dayEnd = toHHMM(Math.max(...blocks.map(endMinutes)));
 
-  const prompt = `
+  return `
 You are an assistant helping someone with ADHD adjust their daily schedule.
 
 Here is the current schedule:
 ${blocksSummary}
+
+The user's day runs from ${dayStart} to ${dayEnd}.
 
 The user wants to make this adjustment:
 "${instruction}"
 
 Apply the requested change. Keep everything else as close to the original as possible.
 Only modify what is necessary to fulfill the request.
+Keep every block between ${dayStart} and ${dayEnd} (an end time of 24:00 is written "00:00"). Only go outside that window if the user explicitly asks to start earlier or finish later. If a block no longer fits, shorten it, or move or shorten flexible tasks and breaks to make room.
 
 Return the full updated schedule in the "blocks" array. Each block has:
 - "title": string
@@ -123,8 +137,17 @@ Return the full updated schedule in the "blocks" array. Each block has:
 - "type": "fixed", "flexible", or "break"
 - "tip": string (keep original tips where unchanged, empty string for breaks)
 - "done": boolean (preserve existing done state)
-
 `;
+}
+
+// POST /api/schedules/adjust — stateless AI adjustment (unsaved schedules)
+router.post("/adjust", async (req, res) => {
+  const { instruction, blocks } = req.body;
+  if (!instruction || !blocks) {
+    return res.status(400).json({ error: "Instruction and blocks are required." });
+  }
+
+  const prompt = buildAdjustPrompt(blocks, instruction);
 
   try {
     const { blocks: updated } = await generateJSON(prompt, adjustedScheduleSchema);
@@ -143,31 +166,7 @@ router.post("/:id/adjust", async (req, res) => {
     return res.status(400).json({ error: "Instruction and blocks are required." });
   }
 
-  const blocksSummary = blocks.map((b) =>
-    `${b.start_time}–${b.end_time} | ${b.type} | ${b.title}${b.done ? " (done)" : ""}`
-  ).join("\n");
-
-  const prompt = `
-You are an assistant helping someone with ADHD adjust their daily schedule.
-
-Here is the current schedule:
-${blocksSummary}
-
-The user wants to make this adjustment:
-"${instruction}"
-
-Apply the requested change. Keep everything else as close to the original as possible.
-Only modify what is necessary to fulfill the request.
-
-Return the full updated schedule in the "blocks" array. Each block has:
-- "title": string
-- "start_time": "HH:MM" (24h)
-- "end_time": "HH:MM" (24h)
-- "type": "fixed", "flexible", or "break"
-- "tip": string (keep original tips where unchanged, empty string for breaks)
-- "done": boolean (preserve existing done state)
-
-`;
+  const prompt = buildAdjustPrompt(blocks, instruction);
 
   try {
     const { blocks: updated } = await generateJSON(prompt, adjustedScheduleSchema);

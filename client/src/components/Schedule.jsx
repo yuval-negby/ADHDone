@@ -60,7 +60,7 @@ function Schedule({ schedule, onBlocksChange, onAiAdjust, adjusting, planDate })
   }
 
   function confirmDelete(option) {
-    const { index: i, block, prev, next, prevFlex, nextFlex, gapMins } = deleteDialog;
+    const { index: i, block, prevFlex, nextFlex, gapMins } = deleteDialog;
     setDeleteDialog(null);
 
     if (option === "empty") {

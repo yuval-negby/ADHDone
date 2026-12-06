@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { supabase } from "./lib/supabase";
 import TaskList from "./components/TaskList";
@@ -266,10 +266,10 @@ function App() {
     );
   }
 
-  async function fetchMonthSchedules(year, month) {
+  const fetchMonthSchedules = useCallback(async (year, month) => {
     const res = await axios.get(`${API}/schedules/month?year=${year}&month=${month}`);
     setMonthSchedules(res.data);
-  }
+  }, []);
 
   async function handleAiAdjust(scheduleId, instruction, currentBlocks) {
     setAdjusting(true);
