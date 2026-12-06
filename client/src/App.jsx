@@ -13,6 +13,13 @@ import "./App.css";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:3001/api";
 
+function toLocalDateStr(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 function App() {
   const [session, setSession] = useState(undefined); // undefined = loading, null = logged out
   const [activeTab, setActiveTab] = useState("tasks");
@@ -137,10 +144,20 @@ function App() {
     setPlanFixed((prev) => prev.filter((t) => t.id !== id));
   }
 
-  async function skipDay(id) {
-    const res = await axios.post(`${API}/tasks/${id}/skip`, { date: planDate });
-    setTasks((prev) => prev.map((t) => (t.id === id ? res.data : t)));
-    setPlanFixed((prev) => prev.filter((t) => t.id !== id));
+  async function skipDay(task) {
+    // The morning part of an overnight task belongs to the night that started
+    // the day before, so skipping it skips that night (both parts).
+    let date = planDate;
+    if (task.overnight === "continues") {
+      const d = new Date(planDate + "T12:00:00");
+      d.setDate(d.getDate() - 1);
+      date = toLocalDateStr(d);
+    }
+    const res = await axios.post(`${API}/tasks/${task.id}/skip`, { date });
+    setTasks((prev) => prev.map((t) => (t.id === task.id ? res.data : t)));
+    setPlanFixed((prev) =>
+      prev.filter((t) => !(t.id === task.id && t.overnight === task.overnight))
+    );
   }
 
   async function aiBreakdown(taskId) {
@@ -198,7 +215,7 @@ function App() {
       const res = await axios.post(`${API}/breakdown`, {
         fixedTasks: planFixed.map((t) => ({
           title: t.title, notes: t.notes,
-          start_time: t.start_time, end_time: t.end_time,
+          start_time: t.start_time, end_time: t.end_time, overnight: t.overnight,
         })),
         flexibleTasks: planFlexible.map((t) => ({ title: t.title, notes: t.notes })),
         mood, moodNote, requests, dayStart, dayEnd,

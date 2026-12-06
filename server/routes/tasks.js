@@ -37,6 +37,32 @@ function isScheduledOn(task, date) {
   }
 }
 
+// A fixed task whose end time is earlier than its start time (e.g. sleep
+// 23:00-09:00) runs past midnight. Each day shows only its own part: the
+// evening part on the day it starts, and the morning part on the next day.
+function crossesMidnight(task) {
+  return task.start_time && task.end_time && task.end_time < task.start_time;
+}
+
+function fixedSegmentsOn(tasks, date) {
+  const previousDay = new Date(date);
+  previousDay.setDate(previousDay.getDate() - 1);
+  const segments = [];
+  for (const task of tasks) {
+    if (isScheduledOn(task, date)) {
+      segments.push(crossesMidnight(task)
+        ? { ...task, end_time: "00:00:00", overnight: "starts" }
+        : task);
+    }
+    // Skipping a night skips both parts, because the morning part checks
+    // whether the task was scheduled (and not skipped) on the day before.
+    if (crossesMidnight(task) && isScheduledOn(task, previousDay)) {
+      segments.push({ ...task, start_time: "00:00:00", overnight: "continues" });
+    }
+  }
+  return segments.sort((a, b) => (a.start_time || "").localeCompare(b.start_time || ""));
+}
+
 // GET /api/tasks
 router.get("/", async (req, res) => {
   try {
@@ -58,8 +84,7 @@ router.get("/today", async (req, res) => {
       "SELECT * FROM tasks WHERE task_type = 'fixed' AND user_id = $1 ORDER BY start_time ASC",
       [req.user.id]
     );
-    const today = new Date();
-    res.json(result.rows.filter((t) => isScheduledOn(t, today)));
+    res.json(fixedSegmentsOn(result.rows, new Date()));
   } catch (err) {
     console.error(err.message);
     res.status(500).json({ error: "Failed to fetch today's tasks." });
@@ -75,8 +100,7 @@ router.get("/for-date", async (req, res) => {
       "SELECT * FROM tasks WHERE task_type = 'fixed' AND user_id = $1 ORDER BY start_time ASC",
       [req.user.id]
     );
-    const target = new Date(date + "T12:00:00");
-    res.json(result.rows.filter((t) => isScheduledOn(t, target)));
+    res.json(fixedSegmentsOn(result.rows, new Date(date + "T12:00:00")));
   } catch (err) {
     console.error(err.message);
     res.status(500).json({ error: "Failed to fetch tasks for date." });

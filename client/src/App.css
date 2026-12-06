@@ -1894,3 +1894,10 @@
   color: #6b6375;
   text-align: center;
 }
+
+/* ---- Overnight fixed tasks (split at midnight) ---- */
+.task-overnight-note {
+  font-size: 0.75rem;
+  color: #6b6375;
+  font-style: italic;
+}

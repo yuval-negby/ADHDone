@@ -40,6 +40,24 @@ function isScheduledOnDate(task, date) {
   }
 }
 
+// Overnight fixed tasks (end before start) are split at midnight: the
+// evening part shows on the day they start, the morning part on the next day.
+function fixedSegmentsOn(tasks, date) {
+  const crossesMidnight = (t) => t.start_time && t.end_time && t.end_time < t.start_time;
+  const previousDay = new Date(date);
+  previousDay.setDate(previousDay.getDate() - 1);
+  const segments = [];
+  for (const t of tasks) {
+    if (isScheduledOnDate(t, date)) {
+      segments.push(crossesMidnight(t) ? { ...t, end_time: "00:00:00", overnight: "starts" } : t);
+    }
+    if (crossesMidnight(t) && isScheduledOnDate(t, previousDay)) {
+      segments.push({ ...t, start_time: "00:00:00", overnight: "continues" });
+    }
+  }
+  return segments.sort((a, b) => (a.start_time || "").localeCompare(b.start_time || ""));
+}
+
 function formatTime(timeStr) {
   if (!timeStr) return "";
   const [h, m] = timeStr.split(":");
@@ -77,7 +95,7 @@ function Calendar({ tasks, monthSchedules, onMonthChange, onViewDate, onPlanDate
 
   function getFixedForDay(day) {
     const date = new Date(year, month - 1, day, 12);
-    return fixedTasks.filter((t) => isScheduledOnDate(t, date));
+    return fixedSegmentsOn(fixedTasks, date);
   }
 
   function getSchedulesForDay(day) {
@@ -182,7 +200,7 @@ function Calendar({ tasks, monthSchedules, onMonthChange, onViewDate, onPlanDate
               <p className="cal-detail-label">Fixed tasks</p>
               <ul className="cal-detail-list">
                 {selFixed.map((t) => (
-                  <li key={t.id} className="cal-detail-item fixed">
+                  <li key={`${t.id}-${t.overnight || "day"}`} className="cal-detail-item fixed">
                     <span className="cal-detail-time">
                       {formatTime(t.start_time)}{t.end_time ? ` – ${formatTime(t.end_time)}` : ""}
                     </span>

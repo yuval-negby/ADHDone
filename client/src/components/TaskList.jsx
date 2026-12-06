@@ -192,16 +192,22 @@ function TaskList({ tasks, todayFixed, onAdd, onPlanDay, onUpdate, onDelete, onS
           <p className="section-label">Fixed that day</p>
           <ul className="task-items">
             {todayFixed.map((task) => (
-              <li key={task.id} className="task-item fixed">
+              <li key={`${task.id}-${task.overnight || "day"}`} className="task-item fixed">
                 <div className="task-item-main">
                   <div className="task-item-info">
                     <span className="task-item-title">{task.title}</span>
                     <span className="task-time-badge">
                       {formatTime(task.start_time)} – {formatTime(task.end_time)}
                     </span>
+                    {task.overnight === "starts" && (
+                      <span className="task-overnight-note">continues tomorrow</span>
+                    )}
+                    {task.overnight === "continues" && (
+                      <span className="task-overnight-note">from last night</span>
+                    )}
                   </div>
                   <div className="task-item-actions">
-                    <button className="action-btn" onClick={() => onSkipDay(task.id)}>Skip this day</button>
+                    <button className="action-btn" onClick={() => onSkipDay(task)}>Skip this day</button>
                     <button className="action-btn danger" onClick={() => onDelete(task.id)}>Delete</button>
                   </div>
                 </div>

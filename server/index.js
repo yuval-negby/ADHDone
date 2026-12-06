@@ -33,7 +33,7 @@ app.post("/api/breakdown", auth, async (req, res) => {
 
   const fixedList = fixedTasks.length > 0
     ? fixedTasks.map((t) =>
-        `- "${t.title}" from ${t.start_time} to ${t.end_time}${t.notes ? ` (note: ${t.notes})` : ""}`
+        `- "${t.title}" from ${t.start_time} ${t.overnight === "starts" ? "until the end of the day (midnight)" : `to ${t.end_time}`}${t.notes ? ` (note: ${t.notes})` : ""}`
       ).join("\n")
     : "None";
 
