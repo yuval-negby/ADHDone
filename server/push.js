@@ -4,7 +4,10 @@
 // blocks whose reminder time ("lead" minutes before the block starts, in the
 // user's own time zone) has arrived, and sends one notification per block to
 // every device the user turned reminders on for.
-const webpush = require("web-push");
+// web-push is loaded on first use, so a problem with it can only affect
+// reminders, never the rest of the API
+let webpushModule = null;
+const webpush = () => (webpushModule ||= require("web-push"));
 
 const LEAD_CHOICES = [0, 5, 10, 15];
 // If a tick is late (cold start, cron hiccup), still send reminders that came
@@ -13,7 +16,7 @@ const CATCH_UP_MINUTES = 10;
 
 // The actual network send; tests replace transport.send
 const transport = {
-  send: (subscription, payload, options) => webpush.sendNotification(subscription, payload, options),
+  send: (subscription, payload, options) => webpush().sendNotification(subscription, payload, options),
 };
 
 let configured = false;
@@ -21,7 +24,7 @@ function configure() {
   if (configured) return true;
   const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = process.env;
   if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return false;
-  webpush.setVapidDetails(VAPID_SUBJECT || "https://adhdone-lyart.vercel.app", VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+  webpush().setVapidDetails(VAPID_SUBJECT || "https://adhdone-lyart.vercel.app", VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
   configured = true;
   return true;
 }
