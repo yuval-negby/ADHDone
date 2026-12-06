@@ -499,7 +499,7 @@ function App() {
         />
       )}
 
-      {activeTab === "notes" && <Notes api={API} offline={!isOnline} />}
+      {activeTab === "notes" && <Notes api={API} offline={!isOnline} onMakeTask={addTask} />}
 
       <NavBar activeTab={activeTab} onTabChange={setActiveTab} />
 

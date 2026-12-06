@@ -1551,15 +1551,62 @@
   background: linear-gradient(var(--primary-soft), var(--surface) 70%);
 }
 
-/* The note's text is one big button that opens the editor */
+/* Tapping the note's text opens the editor */
 .note-content {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 0;
-  background: none;
-  border: none;
   text-align: start;
+}
+
+.note-content.editable {
+  cursor: pointer;
+}
+
+.note-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 3px 0;
+  color: var(--text);
+  font-size: 0.94rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.note-check input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+}
+
+.note-check.checked span {
+  color: var(--text-faint);
+  text-decoration: line-through;
+}
+
+.notes-search {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px 9px 38px;
+  background: var(--surface) no-repeat 12px center / 16px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238d8aa3' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.note-editor-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.note-made-task {
+  color: var(--green-text);
+  font-weight: 600;
 }
 
 .note-title {
@@ -1623,6 +1670,12 @@
 
 .note-body-input {
   min-height: 140px;
+}
+
+/* Each line picks its own direction, so Hebrew and English lines can mix */
+.note-body,
+.note-body-input {
+  unicode-bidi: plaintext;
 }
 
 /* ---------- Phones ---------- */
