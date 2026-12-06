@@ -8,6 +8,7 @@ import SavedSchedules from "./components/SavedSchedules";
 import EditTaskPanel from "./components/EditTaskPanel";
 import Calendar from "./components/Calendar";
 import NavBar from "./components/NavBar";
+import Notes from "./components/Notes";
 import AuthPage from "./components/AuthPage";
 import "./App.css";
 
@@ -497,6 +498,8 @@ function App() {
           onPlanDate={handleCalendarPlanDate}
         />
       )}
+
+      {activeTab === "notes" && <Notes api={API} offline={!isOnline} />}
 
       <NavBar activeTab={activeTab} onTabChange={setActiveTab} />
 

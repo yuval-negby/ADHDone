@@ -1512,9 +1512,126 @@
   color: var(--text-faint);
 }
 
+/* ---------- Notes ---------- */
+
+.notes-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.add-task-btn:disabled {
+  opacity: 0.6;
+  background: none;
+  border-color: var(--border-strong);
+}
+
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.note-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.note-card.pinned {
+  border-color: var(--primary);
+  background: linear-gradient(var(--primary-soft), var(--surface) 70%);
+}
+
+/* The note's text is one big button that opens the editor */
+.note-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  background: none;
+  border: none;
+  text-align: start;
+}
+
+.note-title {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.note-body {
+  color: var(--text-muted);
+  font-size: 0.94rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 8;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.note-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.note-meta {
+  font-size: 0.8rem;
+  color: var(--text-faint);
+}
+
+.note-pin-badge {
+  color: var(--primary-text);
+  font-weight: 600;
+}
+
+.note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.note-confirm-text {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.note-editor {
+  border-color: var(--primary);
+}
+
+.note-title-input {
+  font-weight: 700;
+}
+
+.note-body-input {
+  min-height: 140px;
+}
+
 /* ---------- Phones ---------- */
 
 @media (max-width: 600px) {
+  .nav-tab {
+    font-size: 0.82rem;
+  }
+
   .app {
     padding: 18px 14px calc(88px + env(safe-area-inset-bottom));
   }

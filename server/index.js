@@ -24,6 +24,9 @@ app.use("/api/tasks", auth, tasksRouter);
 const schedulesRouter = require("./routes/schedules");
 app.use("/api/schedules", auth, schedulesRouter);
 
+const notesRouter = require("./routes/notes");
+app.use("/api/notes", auth, notesRouter);
+
 app.post("/api/breakdown", auth, async (req, res) => {
   const { fixedTasks = [], flexibleTasks = [], mood, moodNote, requests, dayStart = "08:00", dayEnd = "22:00" } = req.body;
 

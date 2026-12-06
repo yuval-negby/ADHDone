@@ -4,6 +4,7 @@ function NavBar({ activeTab, onTabChange }) {
     { id: "schedule", label: "Schedule" },
     { id: "done", label: "Done" },
     { id: "calendar", label: "Calendar" },
+    { id: "notes", label: "Notes" },
   ];
 
   return (
