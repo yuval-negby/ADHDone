@@ -26,6 +26,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Push notification handlers (public/push-sw.js)
+        importScripts: ['push-sw.js'],
         runtimeCaching: [
           {
             // Offline reading: API GET requests go to the network first and

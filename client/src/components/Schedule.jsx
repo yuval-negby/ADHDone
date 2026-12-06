@@ -26,6 +26,17 @@ function formatTime(timeStr) {
   return `${hour % 12 || 12}:${m} ${ampm}`;
 }
 
+// Bell for a block's reminder; struck through when muted
+function BellIcon({ muted }) {
+  return (
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+      {muted && <path d="M3 3l18 18" />}
+    </svg>
+  );
+}
+
 function Schedule({ schedule, onBlocksChange, onAiAdjust, adjusting, planDate }) {
   const [editingIndex, setEditingIndex] = useState(null);
   const [editDraft, setEditDraft] = useState({});
@@ -44,6 +55,14 @@ function Schedule({ schedule, onBlocksChange, onAiAdjust, adjusting, planDate })
   function toggleDone(i) {
     const updated = sorted.map((b, idx) =>
       idx === i ? { ...b, done: !b.done } : b
+    );
+    onBlocksChange(updated);
+  }
+
+  // ── Reminder on/off for one block ──
+  function toggleNotify(i) {
+    const updated = sorted.map((b, idx) =>
+      idx === i ? { ...b, notify: b.notify === false } : b
     );
     onBlocksChange(updated);
   }
@@ -263,6 +282,16 @@ function Schedule({ schedule, onBlocksChange, onAiAdjust, adjusting, planDate })
                         >
                           {block.done ? "✓" : "○"}
                         </button>
+                        {block.type !== "break" && (
+                          <button
+                            className={`block-action-btn bell ${block.notify === false ? "muted" : ""}`}
+                            onClick={() => toggleNotify(i)}
+                            title={block.notify === false ? "Reminder off — tap to turn on" : "Reminder on — tap to mute"}
+                            aria-pressed={block.notify !== false}
+                          >
+                            <BellIcon muted={block.notify === false} />
+                          </button>
+                        )}
                         <button className="block-action-btn" onClick={() => startEdit(i)} title="Edit">✎</button>
                         <button className="block-action-btn danger" onClick={() => openDeleteDialog(i)} title="Delete">✕</button>
                       </div>

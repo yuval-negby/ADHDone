@@ -9,6 +9,8 @@ import EditTaskPanel from "./components/EditTaskPanel";
 import Calendar from "./components/Calendar";
 import NavBar from "./components/NavBar";
 import Notes from "./components/Notes";
+import ReminderSettings from "./components/ReminderSettings";
+import { disablePush } from "./lib/push";
 import AuthPage from "./components/AuthPage";
 import "./App.css";
 
@@ -23,7 +25,12 @@ function toLocalDateStr(date) {
 
 function App() {
   const [session, setSession] = useState(undefined); // undefined = loading, null = logged out
-  const [activeTab, setActiveTab] = useState("tasks");
+  // A tapped reminder opens the app at /?tab=schedule
+  const [activeTab, setActiveTab] = useState(() => {
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    return ["tasks", "schedule", "done", "calendar", "notes"].includes(tab) ? tab : "tasks";
+  });
+  const [showReminders, setShowReminders] = useState(false);
   const [tasks, setTasks] = useState([]);
   const [planFixed, setPlanFixed] = useState([]);
   const [planFlexible, setPlanFlexible] = useState([]);
@@ -58,6 +65,8 @@ function App() {
 
   // Sign out and delete the offline copy of this user's data from the device
   const handleSignOut = async () => {
+    // Stop this device's reminders first, while the request is still signed in
+    try { await disablePush(API); } catch { /* offline or never enabled */ }
     await supabase.auth.signOut();
     setPendingApproval(false);
     if ("caches" in window) await caches.delete("api-cache");
@@ -351,9 +360,17 @@ function App() {
     <div className="app">
       <div className="app-header">
         <h1>ADHDone</h1>
-        <button className="signout-btn" onClick={handleSignOut}>
-          Sign out
-        </button>
+        <div className="app-header-actions">
+          <button className="signout-btn icon-btn" onClick={() => setShowReminders(true)} aria-label="Reminders" title="Reminders">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+              <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+            </svg>
+          </button>
+          <button className="signout-btn" onClick={handleSignOut}>
+            Sign out
+          </button>
+        </div>
       </div>
 
       {!isOnline && (
@@ -500,6 +517,10 @@ function App() {
       )}
 
       {activeTab === "notes" && <Notes api={API} offline={!isOnline} onMakeTask={addTask} />}
+
+      {showReminders && (
+        <ReminderSettings api={API} offline={!isOnline} onClose={() => setShowReminders(false)} />
+      )}
 
       <NavBar activeTab={activeTab} onTabChange={setActiveTab} />
 

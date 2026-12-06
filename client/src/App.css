@@ -1678,6 +1678,133 @@
   unicode-bidi: plaintext;
 }
 
+/* ---------- Reminders ---------- */
+
+.app-header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  padding: 0;
+}
+
+.block-action-btn.bell {
+  color: var(--primary-text);
+}
+
+.block-action-btn.bell.muted {
+  color: var(--text-faint);
+  opacity: 0.7;
+}
+
+.reminder-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.reminder-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.reminder-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.reminder-text {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.reminder-note {
+  padding: 10px 12px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  border-radius: var(--radius-sm);
+  color: var(--warn-text);
+  font-size: 0.88rem;
+}
+
+.reminder-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--surface-muted);
+  border-radius: var(--radius);
+}
+
+.reminder-status {
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.reminder-status.on {
+  color: var(--green-text);
+}
+
+.reminder-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reminder-label {
+  font-weight: 600;
+}
+
+.reminder-choices {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.reminder-choice {
+  min-height: 38px;
+  padding: 6px 4px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.reminder-choice.selected {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-text);
+}
+
+.reminder-choice:disabled {
+  opacity: 0.6;
+}
+
+.reminder-hint {
+  font-size: 0.82rem;
+  color: var(--text-faint);
+}
+
+.reminder-test {
+  align-self: flex-start;
+}
+
+.reminder-message {
+  padding: 10px 12px;
+  background: var(--green-soft);
+  border-radius: var(--radius-sm);
+  color: var(--green-text);
+  font-size: 0.9rem;
+}
+
 /* ---------- Phones ---------- */
 
 @media (max-width: 600px) {

@@ -27,6 +27,11 @@ app.use("/api/schedules", auth, schedulesRouter);
 const notesRouter = require("./routes/notes");
 app.use("/api/notes", auth, notesRouter);
 
+// The cron tick authenticates with CRON_SECRET, so it is mounted before auth
+const push = require("./routes/push");
+app.post("/api/push/tick", push.tick);
+app.use("/api/push", auth, push.router);
+
 app.post("/api/breakdown", auth, async (req, res) => {
   const { fixedTasks = [], flexibleTasks = [], mood, moodNote, requests, dayStart = "08:00", dayEnd = "22:00" } = req.body;
 
